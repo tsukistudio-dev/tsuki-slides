@@ -21,8 +21,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory out | Out-Null
-          Copy-Item target\release\deckcraft.exe out\
-          Copy-Item target\release\deckcraft-cli.exe out\
+          Copy-Item target\release\deckcraft.exe out\tsuki-slides.exe
+          Copy-Item target\release\deckcraft-cli.exe out\tsuki-slides-cli.exe
           Copy-Item LICENSE-MIT,LICENSE-APACHE,NOTICE,ATTRIBUTION.md out\
           $lines = Get-ChildItem out -File | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" }
           $lines | Set-Content -Path out\SHA256SUMS.txt -Encoding ascii

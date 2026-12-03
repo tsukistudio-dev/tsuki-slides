@@ -276,11 +276,7 @@ fn relaunch_with_dx12_if_unset() -> Option<i32> {
         return None;
     }
     let exe = std::env::current_exe().ok()?;
-    let status = std::process::Command::new(exe)
-        .args(std::env::args_os().skip(1))
-        .env("WGPU_BACKEND", "dx12")
-        .status()
-        .ok()?;
+    let status = std::process::Command::new(exe).args(std::env::args_os().skip(1)).env("WGPU_BACKEND", "dx12").status().ok()?;
     Some(status.code().unwrap_or(1))
 }
 
