@@ -77,6 +77,8 @@ craft-audio = { git = "https://github.com/tsukistudio-dev/craft-libs", rev = "89
 craft-video = { git = "https://github.com/tsukistudio-dev/craft-libs", rev = "89f9c1caece6c3fb902c46690b556fe05b759526", version = "=0.1.0", default-features = false, features = ["h264-decode", "hevc-decode", "vp9-decode", "av1-decode", "threads"] }
 # WMF, EMF and EMF+ reader.
 craft-metafile = { git = "https://github.com/tsukistudio-dev/craft-libs", rev = "89f9c1caece6c3fb902c46690b556fe05b759526", version = "=0.1.0" }
+# SVG parsing (usvg) and bounded drawing (resvg, no text or embedded rasters).
+craft-svg = { git = "https://github.com/tsukistudio-dev/craft-libs", rev = "89f9c1caece6c3fb902c46690b556fe05b759526", version = "=0.1.0", default-features = false, features = ["draw"] }
 craft-pdf = { git = "https://github.com/tsukistudio-dev/craft-libs", rev = "89f9c1caece6c3fb902c46690b556fe05b759526", version = "=0.1.0", default-features = false, features = ["write", "write-simple-text"] }
 # craft-update: app-specific pretend versions apply to startup and manual checks.
 craft-update = { git = "https://github.com/tsukistudio-dev/craft-libs", version = "=0.1.0", rev = "89f9c1caece6c3fb902c46690b556fe05b759526", features = ["ui"] }

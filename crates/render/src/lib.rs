@@ -19,6 +19,7 @@ mod compound;
 mod extent;
 mod images;
 mod metafile;
+mod svg;
 mod morph_path;
 mod morph_text;
 mod paint;
