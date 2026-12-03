@@ -8,10 +8,10 @@ Status checked live via the GitHub API on 2026-12-03. "Reproduced" is only claim
 | #60 | Close discards edited deck without prompt | 2026-10-10 | closed | not checked | add regression test later |
 | #1414 | Ctrl+V external images fails on Windows | 2026-10-26 | closed | not checked | needs Windows retest |
 | #53 | Can't copy/paste images | 2026-10-10 | closed | not checked | - |
-| #56 | PowerPoint icons don't transfer | 2026-10-10 | open | not yet | investigate SVG/icon import (ties to SVG rendering gap) |
+| #56 | PowerPoint icons don't transfer | 2026-10-10 | open | not reproduced (no PowerPoint icon deck to test) | Code review (craft-libs drawingml/src/read.rs): the PPTX reader keeps the SVG (svgBlip) and uses the PNG fallback as the picture, and the writer re-emits both, so icons should show as their bitmap. Likely fixed upstream since the report; needs a real icon deck to confirm. Real SVG rendering is still missing (docs/gaps.md #4) |
 | #69 | Font weights other than Regular/Bold/Italic (points to wordcraft#219) | 2026-10-10 | open | not reproduced (no runtime) | Code review: crates/fonts/src/fontdb.rs already has per-family style lists (FontDb::styles), weight names from Thin to Black and variable-axis styles, so docs/gaps.md looks stale. Needs a runtime check with a multi-weight family before closing |
 | #70 | Comment reply threads/resolved state lost on round trip | 2026-10-10 | closed | not checked | - |
-| #74 | Audio/video playback options reset on PPTX round trip | 2026-10-10 | open | partly fixed (see CHANGELOG) | volume/loop/hide/full-screen now round-trip (craft-libs fork, CI test passes); autoplay and rewind still to do |
+| #74 | Audio/video playback options reset on PPTX round trip | 2026-10-10 | open | partly fixed (see CHANGELOG) | volume/loop/hide/full-screen now round-trip (craft-libs fork, CI test passes); autoplay and rewind are not read or written at all (MediaClip.autoplay is never wired to the PPTX timing tree; PowerPoint models it as a Play effect in the main sequence, so wiring it needs a design decision about the Animation Pane list) |
 | #77 | Animation rewind setting dropped | 2026-10-10 | closed | not checked | - |
 | #78 | Tab key in text box | 2026-10-10 | closed | not checked | - |
 | #91 | Video does not play in edit mode, slow in show mode (Ubuntu) | 2026-10-10 | open | not yet | investigate |
