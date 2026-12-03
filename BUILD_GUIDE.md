@@ -1,0 +1,2 @@
+# Build guide (Tsuki Slides)
+Rust toolchain (stable) with the MSVC target. Reproducible scripts: packaging/windows/package.ps1 -Arch x64|arm64 (needs WiX 5.0.2 and the craft-fonts checkout named in .github/workflows/tsuki-installer.yml). The workflow tsuki-installer.yml is the reference: it builds the MSI, the portable zip and SHA256SUMS for both architectures. Upstream gate: cargo xtask ci. Our builds so far were done only in GitHub Actions, not on a local machine.

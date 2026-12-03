@@ -1,0 +1,2 @@
+# Media compatibility (Tsuki Slides)
+Fork change: PPTX writer now keeps media volume, mute, loop, hide-while-not-playing and full-screen (craft-libs fork; CI test media_playback_options_survive_writing_and_reading passes). Autoplay and rewind are not handled. Codecs come from upstream craft-video/craft-audio (H.264, HEVC, VP9, AV1, Opus). Not tested: playback on any machine (upstream #91 video issue unreproduced).

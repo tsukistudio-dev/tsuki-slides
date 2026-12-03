@@ -1,0 +1,2 @@
+# Feature parity matrix (Tsuki Slides)
+Not measured by us. Tsuki Slides does not claim PowerPoint parity. The only parity figures are upstream DeckCraft's own estimates: docs/parity-checklist.md, docs/ui-parity.md, docs/file-format-parity.md, docs/animation-parity.md, docs/slideshow-parity.md, docs/gaps.md (parts are stale, see KNOWN_LIMITATIONS.md). A measured matrix needs hands-on runs of the app against PowerPoint, which has not been done.
