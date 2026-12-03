@@ -1,0 +1,31 @@
+name: Tsuki render samples
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch or SHA"
+        default: main
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    env:
+      CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: 37827adc41fd165f9a9234ac40f94dbad353aa69
+          path: craft-fonts
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo build --release -p deckcraft-cli
+      - run: mkdir -p out && ./target/release/deckcraft-cli render --sample --all out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tsuki-rendered-sample-slides
+          path: out
