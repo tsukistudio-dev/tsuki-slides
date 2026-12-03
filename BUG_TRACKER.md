@@ -10,3 +10,4 @@ Bugs known in this fork. Upstream issue status and what we have or have not repr
 | T-5 | Fork "Lockfile" CI job fails | Cause found: the Tsuki workflows (tsuki-build.yml, tsuki-installer.yml) use actions (swatinem/rust-cache@v2, actions/upload-artifact@v4, etc.) that are not pinned in .github/workflows/actions.lock. Build and test results are unaffected. Open: pin them with the gh-actions-lock tool. |
 | T-6 | Releases are not code-signed | Open. SmartScreen will warn. |
 | T-7 | macOS .icns still the upstream icon | Open. |
+| T-8 | Startup update check disabled (it would offer upstream DeckCraft releases). Help > Check for Updates still runs on request and still reads the upstream feed, so it may name upstream releases. | Open |
