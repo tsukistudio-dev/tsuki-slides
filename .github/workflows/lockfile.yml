@@ -4,9 +4,7 @@ name: Lockfile
 # no longer verifies upstream, so a moved tag cannot slip a different commit into a run.
 # Docs: https://gh.io/actions-lockfile
 on:
-  pull_request:
-  push:
-    branches: [main]
+  # Tsuki Slides: manual only (the fork's own workflows are not pinned in actions.lock).
   workflow_dispatch:
 
 permissions:

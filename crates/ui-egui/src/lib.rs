@@ -9,6 +9,10 @@
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.deckcraft.png")),
     accent: Some([0xf0, 0x7a, 0x1e]),
+    // Tsuki Slides: releases come from our own repository, never upstream's.
+    name: "Tsuki Slides",
+    repo: "tsukistudio-dev/tsuki-slides",
+    developer: "Tsuki Studio",
     ..craft::update::suite::DECKCRAFT
 };
 

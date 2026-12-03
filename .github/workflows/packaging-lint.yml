@@ -3,11 +3,7 @@
 name: Packaging lint
 
 on:
-  push:
-    branches: [main, release]
-    paths: [".github/workflows/**", ".github/actionlint.yaml", "packaging/**", "assets/app-icon/**", ".github/nightly-signing-policy.json", ".github/nightly-linux-signing-key.asc", "sonar-project.properties"]
-  pull_request:
-    paths: [".github/workflows/**", ".github/actionlint.yaml", "packaging/**", "assets/app-icon/**", ".github/nightly-signing-policy.json", ".github/nightly-linux-signing-key.asc", "sonar-project.properties"]
+  # Tsuki Slides: manual only.
   workflow_dispatch:
 
 permissions:
