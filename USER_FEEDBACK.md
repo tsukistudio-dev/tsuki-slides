@@ -1,0 +1,19 @@
+# User feedback tracked (upstream storytold/deckcraft)
+Status checked live via the GitHub API on 2026-12-03. "Reproduced" is only claimed where we ran it.
+
+| Issue | Title | Reported | Upstream | Reproduced here | Plan |
+|---|---|---|---|---|---|
+| #40 | Won't start on Windows 11 (AMD driver crash, v0.3.0) | 2026-10-09 | open | no (no Windows/GPU) | DX12 relaunch (implemented, untested on hardware) |
+| #59 | Crash at startup, Intel UHD, igvk64.dll (v0.4.0). Reporter workaround: WGPU_BACKEND=dx12 | 2026-10-10 | open | no | same as #40 |
+| #60 | Close discards edited deck without prompt | 2026-10-10 | closed | not checked | add regression test later |
+| #1414 | Ctrl+V external images fails on Windows | 2026-10-26 | closed | not checked | needs Windows retest |
+| #53 | Can't copy/paste images | 2026-10-10 | closed | not checked | - |
+| #56 | PowerPoint icons don't transfer | 2026-10-10 | open | not yet | investigate SVG/icon import (ties to SVG rendering gap) |
+| #69 | Font weights other than Regular/Bold/Italic (points to wordcraft#219) | 2026-10-10 | open | not yet | font face enumeration |
+| #70 | Comment reply threads/resolved state lost on round trip | 2026-10-10 | closed | not checked | - |
+| #74 | Audio/video playback options reset on PPTX round trip | 2026-10-10 | open | not yet | fix in crates/pptx + regression test |
+| #77 | Animation rewind setting dropped | 2026-10-10 | closed | not checked | - |
+| #78 | Tab key in text box | 2026-10-10 | closed | not checked | - |
+| #91 | Video does not play in edit mode, slow in show mode (Ubuntu) | 2026-10-10 | open | not yet | investigate |
+
+Not yet reviewed: Reddit, Hacker News, reviews, PRs, discussions, the other open issues (919 open upstream), and the rest of docs/gaps.md.

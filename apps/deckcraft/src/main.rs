@@ -267,7 +267,28 @@ fn report_launch_profile_error(error: &str) {
 /// The log folder's name in the profile (and the config folder), which the profile check expects.
 pub(crate) const LOG_DIR: &str = "logs";
 
+/// Tsuki fix for upstream #40/#59: on Windows the Vulkan driver of some Intel and AMD GPUs
+/// crashes during adapter enumeration. Re-launch once with the DX12 backend unless the user
+/// chose a backend. `TSUKI_NO_GPU_RELAUNCH=1` disables this.
+#[cfg(windows)]
+fn relaunch_with_dx12_if_unset() -> Option<i32> {
+    if std::env::var_os("WGPU_BACKEND").is_some() || std::env::var_os("TSUKI_NO_GPU_RELAUNCH").is_some() {
+        return None;
+    }
+    let exe = std::env::current_exe().ok()?;
+    let status = std::process::Command::new(exe)
+        .args(std::env::args_os().skip(1))
+        .env("WGPU_BACKEND", "dx12")
+        .status()
+        .ok()?;
+    Some(status.code().unwrap_or(1))
+}
+
 fn main() -> eframe::Result {
+    #[cfg(windows)]
+    if let Some(code) = relaunch_with_dx12_if_unset() {
+        std::process::exit(code);
+    }
     let Some(arguments) = prepare_launch() else { return Ok(()) };
     let nightly = launch_profile::current().is_nightly();
     // Nightly session health: the record names this window's owner and survives an abnormal end.
@@ -501,7 +522,7 @@ mod tests {
     #[test]
     fn both_crates_agree_on_the_compiled_channel() {
         assert_eq!(build_flavor::COMPILED == build_flavor::BuildFlavor::NightlyV1, deckcraft_ui_egui::flavor::is_nightly());
-        assert_eq!(deckcraft_ui_egui::os_window::name_for(deckcraft_ui_egui::os_window::LaunchIdentity::NightlyV1), "DeckCraft Nightly");
+        assert_eq!(deckcraft_ui_egui::os_window::name_for(deckcraft_ui_egui::os_window::LaunchIdentity::NightlyV1), "Tsuki Slides Nightly");
     }
 
     /// Repeated exit paths must not finish a successor's Nightly record or start an update twice.

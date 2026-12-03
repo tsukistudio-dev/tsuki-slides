@@ -1,5 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect x="7.68" y="8.32" width="53.76" height="53.76" rx="8.96" fill="#C24E14"/>
-  <rect x="5.12" y="5.12" width="53.76" height="53.76" rx="8.96" fill="#F26B1D"/>
-  <polygon points="23.7,20.2 43.8,32 23.7,43.8" fill="#FFFFFF"/>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3B2F8F"/><stop offset="1" stop-color="#1B1650"/></linearGradient></defs>
+  <rect x="4" y="4" width="56" height="56" rx="12" fill="url(#g)"/>
+  <rect x="13" y="16" width="38" height="28" rx="4" fill="#F4F1FF"/>
+  <path d="M36 21a9 9 0 1 0 5.5 15.6A7.2 7.2 0 0 1 36 21z" fill="#3B2F8F"/>
+  <rect x="21" y="48" width="22" height="3" rx="1.5" fill="#F4F1FF"/>
 </svg>

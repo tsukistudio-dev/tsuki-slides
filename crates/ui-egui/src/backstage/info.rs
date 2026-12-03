@@ -224,7 +224,7 @@ pub(super) fn about(app: &mut SlideApp, ui: &mut Ui, _cx: &mut BodyCx<'_>) {
                 let _ = app.run("app.about", json!({}));
             }
             for (label, url) in
-                [("Join our community on Discord", deckcraft_engine::links::DISCORD), ("Source on GitHub", deckcraft_engine::links::GITHUB)]
+                [("Report an issue or request a feature", deckcraft_engine::links::DISCORD), ("Source code", deckcraft_engine::links::GITHUB)]
             {
                 Link::new(label).url(url).show(ui);
             }

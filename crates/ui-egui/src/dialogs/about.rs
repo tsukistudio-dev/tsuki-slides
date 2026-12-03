@@ -10,15 +10,15 @@ fn about_info() -> AboutInfo {
     AboutInfo::new(
         crate::flavor::app_name(),
         concat!(
-            "Presentations and slide shows, rebuilt from scratch in pure Rust.\n",
-            "An open-source, clean-room project. Not affiliated with Microsoft."
+            "Tsuki Slides by Tsuki Studio: a native presentation app written in Rust.\n",
+            "Based on the open-source DeckCraft. Not affiliated with Microsoft."
         ),
         build_version(),
     )
     .mark(AboutImage::svg(crate::flavor::app_name(), include_bytes!("../../../../assets/app-icon/deckcraft-mark.svg")))
-    .community(AboutLink::new("Join our community on Discord", links::DISCORD))
-    .links([AboutLink::new("getartcraft.com/apps/deckcraft", links::APP_PAGE), AboutLink::new("Source on GitHub", links::GITHUB)])
-    .built_with("MIT OR Apache-2.0 · © 2026 ArtCraft Team and the DeckCraft contributors")
+    .community(AboutLink::new("Report an issue or request a feature", links::DISCORD))
+    .links([AboutLink::new("Tsuki Slides on GitHub", links::APP_PAGE), AboutLink::new("Source code", links::GITHUB)])
+    .built_with("MIT OR Apache-2.0 · © 2026 Tsuki Studio. Based on DeckCraft, © 2026 ArtCraft Team and the DeckCraft contributors")
 }
 
 /// "Version X.Y.Z", with the build of [`build_version`].
