@@ -1,0 +1,46 @@
+name: Tsuki installer
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch or SHA to build"
+        default: main
+permissions:
+  contents: read
+jobs:
+  windows-x64:
+    runs-on: windows-latest
+    env:
+      CRAFT_FONTS_REF: 37827adc41fd165f9a9234ac40f94dbad353aa69
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: ${{ env.CRAFT_FONTS_REF }}
+          path: craft-fonts
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+      - uses: Swatinem/rust-cache@v2
+      - name: Install WiX
+        run: dotnet tool install --global wix --version 5.0.2
+      - name: Package (static CRT build, MSI, portable zip)
+        shell: pwsh
+        env:
+          CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+        run: pwsh packaging/windows/package.ps1 -Arch x64
+      - name: Checksums
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem dist\release -File
+          $lines = $files | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" }
+          $lines | Set-Content -Path "$env:RUNNER_TEMP\SHA256SUMS.txt" -Encoding ascii
+          Move-Item "$env:RUNNER_TEMP\SHA256SUMS.txt" dist\release\SHA256SUMS.txt
+          Get-Content dist\release\SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tsuki-slides-installer-x64
+          path: dist/release
