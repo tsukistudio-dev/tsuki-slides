@@ -38,10 +38,13 @@ jobs:
         run: cargo build --release -p deckcraft-cli
 
       - name: Download the corpus
+        env:
+          # The listing call is an authenticated API request; unauthenticated runner IPs get 403.
+          GH_API_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p corpus
-          curl -sfL -H "Accept: application/vnd.github+json" \
+          curl -sfL -H "Authorization: Bearer ${GH_API_TOKEN}" -H "Accept: application/vnd.github+json" \
             "https://api.github.com/repos/LibreOffice/core/contents/sd/qa/unit/data/pptx?ref=${CORPUS_REF}" \
             -o listing.json
           jq -r '.[] | select(.name | endswith(".pptx")) | [.name, .download_url] | @tsv' listing.json \
@@ -51,6 +54,7 @@ jobs:
           awk -F'\t' '{print $2 "|" "corpus/" $1}' files.tsv | \
             xargs -d '\n' -P 8 -I{} sh -c 'u=${1%%|*}; f=${1#*|}; curl -sfL --retry 3 -o "$f" "$u" || echo "fetch failed: $f" >&2' _ {}
           echo "fetched: $(ls corpus | wc -l)"
+          [ "$(ls corpus | wc -l)" -gt 0 ] || { echo "nothing fetched"; exit 1; }
 
       - name: Open and render every deck
         continue-on-error: true
@@ -77,6 +81,11 @@ jobs:
         if: always()
         run: |
           set -uo pipefail
+          if [ ! -f results.tsv ]; then
+            echo "## PPTX corpus sweep" >> "$GITHUB_STEP_SUMMARY"
+            echo "No results: the sweep did not reach the render step (see the earlier step's log)." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           total=$(($(wc -l < results.tsv) - 1))
           clean=$(awk -F'\t' 'NR>1 && $2==0 && $4==0 && $5==0 && $6==0' results.tsv | wc -l)
           warnonly=$(awk -F'\t' 'NR>1 && $2==0 && $4==0 && $5==0 && $6>0' results.tsv | wc -l)
