@@ -107,6 +107,20 @@ jobs:
             printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$w" "${rb:-}" "${in_slides:-}" "${out_slides:-}" "${lost:-0}" >> roundtrip.tsv
           done
 
+      - name: Theme fonts across the corpus
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          printf 'deck\tmajor\tminor\n' > fonts.tsv
+          for f in corpus/*.pptx; do
+            name=$(basename "$f" .pptx)
+            j=$(timeout 120 ./target/release/deckcraft-cli info "$f" 2>/dev/null) || { printf '%s\t\t\n' "$name" >> fonts.tsv; continue; }
+            printf '%s\t%s\t%s\n' "$name" \
+              "$(printf '%s' "$j" | jq -r '.fonts.major // ""')" \
+              "$(printf '%s' "$j" | jq -r '.fonts.minor // ""')" >> fonts.tsv
+          done
+          echo "decks with a theme font: $(awk -F'\t' 'NR>1 && $2!=""' fonts.tsv | wc -l) of $(($(wc -l < fonts.tsv) - 1))"
+
       - name: Collect a few decks' renders
         if: always()
         continue-on-error: true
@@ -173,6 +187,20 @@ jobs:
               echo "| read back a different number of slides | ${rt_slidecount} |"
               echo "| dropped a slide on the second open | ${rt_lost} |"
             fi
+            if [ -f fonts.tsv ]; then
+              echo
+              echo "### Theme fonts the decks ask for"
+              echo
+              echo "Heading (major) fonts, most common first:"
+              echo '```'
+              awk -F'\t' 'NR>1 && $2!="" {print $2}' fonts.tsv | sort | uniq -c | sort -rn | head -10
+              echo '```'
+              echo "Body (minor) fonts, most common first:"
+              echo '```'
+              awk -F'\t' 'NR>1 && $3!="" {print $3}' fonts.tsv | sort | uniq -c | sort -rn | head -10
+              echo '```'
+              echo "Decks with no theme font reported: $(awk -F'\t' 'NR>1 && $2==""' fonts.tsv | wc -l)"
+            fi
             if [ "${failed}" -gt 0 ]; then
               echo
               echo "Failed decks and the first error line:"
@@ -191,6 +219,7 @@ jobs:
           path: |
             results.tsv
             roundtrip.tsv
+            fonts.tsv
             summary.md
             logs
             images
