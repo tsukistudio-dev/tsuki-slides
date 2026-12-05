@@ -6,3 +6,13 @@ Tsuki Slides does not claim PowerPoint parity. Everything below comes from upstr
 - Verified by us in CI: the craft-libs pptx test suite passes (31/31 at fork rev 89f9c1ca), including media options volume, mute, loop, hide and full-screen surviving a write and read.
 - Known gaps: media autoplay and rewind are not written or read; SVG pictures render as their PNG fallback; macro-enabled (.pptm) and .odp are not supported; writing legacy .ppt is not supported.
 - Not tested: any real-world PowerPoint deck round trip, opening our output in PowerPoint.
+
+## Real-deck corpus sweep (measured)
+Run 47559427959, 5 December 2026, `.github/workflows/tsuki-pptx-corpus.yml`.
+
+- Corpus: the LibreOffice test deck collection, `sd/qa/unit/data/pptx` at LibreOffice core commit `318aa2bc87902f156e1185eb2c4446d8b4f42942`. 423 `.pptx` files, 18 MB, downloaded at run time from a pinned commit and never committed here. These are decks people filed bugs about, so they lean toward odd cases rather than typical decks.
+- Method: `deckcraft-cli render FILE --all OUT` for every deck on Ubuntu 24.04, with fonts from the pinned craft-fonts checkout. Each deck's exit status, rendered slide count, and the `file.open` report of dropped slides, unreadable media and import warnings were recorded in `results.tsv`.
+- Result: 423 of 423 decks opened and rendered every slide. 552 slides in total. Zero dropped slides, zero unreadable pictures or media, zero import warnings, zero non-zero exits.
+- Time: the slowest deck took 1.1 s to open and render (3columns); the next four were 0.27 s or less. These are CI runner timings, not desktop timings.
+
+What this does not show: that the slides look like PowerPoint's. Nothing was compared against PowerPoint's own rendering, pixel by pixel or by eye, and nothing was opened in PowerPoint afterwards. The sweep proves the app does not crash on these decks and does not silently lose content, which is what the P0 integrity priority asks for. Visual fidelity is still unmeasured, and the export direction (our .pptx opened in PowerPoint) is still untested.
