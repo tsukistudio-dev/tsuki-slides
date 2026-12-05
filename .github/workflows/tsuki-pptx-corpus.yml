@@ -1,0 +1,122 @@
+name: Tsuki PPTX corpus
+
+# Compatibility sweep: opens and renders every .pptx in a pinned public corpus and reports what
+# happened. The corpus is the LibreOffice test deck collection (MPL-2.0), downloaded at run time
+# from a pinned commit and never committed here. Manual only, so a corpus regression never emails
+# anyone a failure: the run always succeeds and the result is the summary in the job page and the
+# uploaded results.tsv.
+on:
+  workflow_dispatch:
+    inputs:
+      corpus_ref:
+        description: "LibreOffice core commit to take sd/qa/unit/data/pptx from"
+        default: "318aa2bc87902f156e1185eb2c4446d8b4f42942"
+      limit:
+        description: "Only the first N decks (0 = all)"
+        default: "0"
+
+permissions:
+  contents: read
+
+jobs:
+  corpus:
+    runs-on: ubuntu-24.04
+    env:
+      CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+      CORPUS_REF: ${{ inputs.corpus_ref }}
+      CORPUS_LIMIT: ${{ inputs.limit }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: 37827adc41fd165f9a9234ac40f94dbad353aa69
+          path: craft-fonts
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Build the CLI
+        run: cargo build --release -p deckcraft-cli
+
+      - name: Download the corpus
+        run: |
+          set -euo pipefail
+          mkdir -p corpus
+          curl -sfL -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/LibreOffice/core/contents/sd/qa/unit/data/pptx?ref=${CORPUS_REF}" \
+            -o listing.json
+          jq -r '.[] | select(.name | endswith(".pptx")) | [.name, .download_url] | @tsv' listing.json \
+            | sed "s#/master/#/${CORPUS_REF}/#" > files.tsv
+          if [ "${CORPUS_LIMIT}" != "0" ]; then head -n "${CORPUS_LIMIT}" files.tsv > files.tmp && mv files.tmp files.tsv; fi
+          echo "decks to fetch: $(wc -l < files.tsv)"
+          awk -F'\t' '{print $2 "|" "corpus/" $1}' files.tsv | \
+            xargs -d '\n' -P 8 -I{} sh -c 'u=${1%%|*}; f=${1#*|}; curl -sfL --retry 3 -o "$f" "$u" || echo "fetch failed: $f" >&2' _ {}
+          echo "fetched: $(ls corpus | wc -l)"
+
+      - name: Open and render every deck
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          mkdir -p out logs
+          printf 'deck\texit\tslides\tlost_slides\tdamaged_media\twarnings\tms\n' > results.tsv
+          for f in corpus/*.pptx; do
+            name=$(basename "$f" .pptx)
+            t0=$(date +%s%N)
+            timeout 180 ./target/release/deckcraft-cli render "$f" --all "out/$name" \
+              > "logs/$name.stdout" 2> "logs/$name.stderr"
+            rc=$?
+            t1=$(date +%s%N)
+            ms=$(( (t1 - t0) / 1000000 ))
+            slides=$(find "out/$name" -name '*.png' 2>/dev/null | wc -l)
+            lost=$(grep -c "couldn't be read and left out" "logs/$name.stderr" 2>/dev/null || true)
+            media=$(grep -c "picture or media file" "logs/$name.stderr" 2>/dev/null || true)
+            warns=$(grep -c "warning:" "logs/$name.stderr" 2>/dev/null || true)
+            printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$rc" "$slides" "${lost:-0}" "${media:-0}" "${warns:-0}" "$ms" >> results.tsv
+          done
+
+      - name: Summarize
+        if: always()
+        run: |
+          set -uo pipefail
+          total=$(($(wc -l < results.tsv) - 1))
+          clean=$(awk -F'\t' 'NR>1 && $2==0 && $4==0 && $5==0 && $6==0' results.tsv | wc -l)
+          warnonly=$(awk -F'\t' 'NR>1 && $2==0 && $4==0 && $5==0 && $6>0' results.tsv | wc -l)
+          lost=$(awk -F'\t' 'NR>1 && $4>0' results.tsv | wc -l)
+          media=$(awk -F'\t' 'NR>1 && $5>0' results.tsv | wc -l)
+          failed=$(awk -F'\t' 'NR>1 && $2!=0' results.tsv | wc -l)
+          slowest=$(awk -F'\t' 'NR>1 {print $7"\t"$1}' results.tsv | sort -rn | head -5)
+          {
+            echo "## PPTX corpus sweep"
+            echo
+            echo "Corpus: LibreOffice core \`${CORPUS_REF}\` sd/qa/unit/data/pptx, ${total} decks. Categories overlap."
+            echo
+            echo "| result | decks |"
+            echo "| --- | --- |"
+            echo "| opened, rendered every slide, no warnings | ${clean} |"
+            echo "| opened, rendered every slide, warnings only | ${warnonly} |"
+            echo "| opened but dropped at least one slide | ${lost} |"
+            echo "| opened but a picture or media file was unreadable | ${media} |"
+            echo "| failed to open or render (non-zero exit) | ${failed} |"
+            echo
+            echo "Slowest five (ms, deck):"
+            echo '```'
+            echo "${slowest}"
+            echo '```'
+            if [ "${failed}" -gt 0 ]; then
+              echo
+              echo "Failed decks and the first error line:"
+              echo '```'
+              awk -F'\t' 'NR>1 && $2!=0 {print $1}' results.tsv | while read -r d; do
+                printf '%s: %s\n' "$d" "$(head -1 "logs/$d.stderr" 2>/dev/null)"
+              done
+              echo '```'
+            fi
+          } | tee summary.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tsuki-pptx-corpus-results
+          path: |
+            results.tsv
+            summary.md
+            logs
