@@ -16,3 +16,15 @@ Run 47559427959, 5 December 2026, `.github/workflows/tsuki-pptx-corpus.yml`.
 - Time: the slowest deck took 1.1 s to open and render (3columns); the next four were 0.27 s or less. These are CI runner timings, not desktop timings.
 
 What this does not show: that the slides look like PowerPoint's. Nothing was compared against PowerPoint's own rendering, pixel by pixel or by eye, and nothing was opened in PowerPoint afterwards. The sweep proves the app does not crash on these decks and does not silently lose content, which is what the P0 integrity priority asks for. Visual fidelity is still unmeasured, and the export direction (our .pptx opened in PowerPoint) is still untested.
+
+### Looking at the renders
+A count says nothing about whether a slide came out looking right, so the sweep also keeps the PNGs of the five longest decks and the first five by name (run 47560918180, 61 images from 10 decks), and they were looked at.
+
+- A three-column text slide draws its three columns with the text wrapped inside each one.
+- An organization chart draws its boxes, colours and elbow connectors.
+- A bar chart draws its bars with the right colours, and its labels wrap inside the bars.
+- A text-autofit deck draws its title and its six lines.
+- A PowerPoint template deck (numbered-circle graphics, drop shadows, footer, background) comes out looking like the deck.
+- A deck that exists to test number formats shows the same date in two different formats on two slides, which is what that deck is for.
+
+This is still not a comparison against PowerPoint. Nobody has rendered these same files in PowerPoint and put the two side by side, so "looks like the deck" here means it looks like a slide of that kind, not that it matches PowerPoint's pixels.
