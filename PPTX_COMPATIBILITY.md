@@ -28,3 +28,10 @@ A count says nothing about whether a slide came out looking right, so the sweep 
 - A deck that exists to test number formats shows the same date in two different formats on two slides, which is what that deck is for.
 
 This is still not a comparison against PowerPoint. Nobody has rendered these same files in PowerPoint and put the two side by side, so "looks like the deck" here means it looks like a slide of that kind, not that it matches PowerPoint's pixels.
+
+### Round trip through our own writer
+Same corpus, run 47563772957. Every deck was opened, saved as .pptx with our writer (`deckcraft-cli convert`), then opened again and rendered.
+
+Result: 423 of 423 decks wrote without an error, opened again without an error, and came back with the same number of slides. Nothing was dropped on the second open and nothing was unreadable.
+
+What this does not show: that PowerPoint opens our .pptx. The file went out of our writer and back into our reader, so this proves the writer produces something we can read faithfully, not that PowerPoint accepts it. Opening our output in real PowerPoint is still untested.
