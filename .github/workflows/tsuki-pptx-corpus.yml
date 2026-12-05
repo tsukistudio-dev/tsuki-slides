@@ -14,6 +14,9 @@ on:
       limit:
         description: "Only the first N decks (0 = all)"
         default: "0"
+      keep_images:
+        description: "Upload rendered PNGs for a few decks so they can be looked at"
+        default: "10"
 
 permissions:
   contents: read
@@ -25,6 +28,7 @@ jobs:
       CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
       CORPUS_REF: ${{ inputs.corpus_ref }}
       CORPUS_LIMIT: ${{ inputs.limit }}
+      KEEP_IMAGES: ${{ inputs.keep_images }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
@@ -76,6 +80,21 @@ jobs:
             warns=$(grep -c "warning:" "logs/$name.stderr" 2>/dev/null || true)
             printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$rc" "$slides" "${lost:-0}" "${media:-0}" "${warns:-0}" "$ms" >> results.tsv
           done
+
+      - name: Collect a few decks' renders
+        if: always()
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          mkdir -p images
+          [ -f results.tsv ] || exit 0
+          {
+            awk -F'\t' 'NR>1 {print $3"\t"$1}' results.tsv | sort -rn | head -5 | cut -f2
+            awk -F'\t' 'NR>1 && $2==0 {print $1}' results.tsv | head -5
+          } | sort -u | head -n "${KEEP_IMAGES:-10}" | while read -r d; do
+            [ -d "out/$d" ] && cp -r "out/$d" "images/$d"
+          done
+          echo "image decks: $(ls images | wc -l), pngs: $(find images -name '*.png' | wc -l)"
 
       - name: Summarize
         if: always()
@@ -129,3 +148,4 @@ jobs:
             results.tsv
             summary.md
             logs
+            images
