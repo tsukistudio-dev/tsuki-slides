@@ -135,6 +135,14 @@ jobs:
             [ -d "out/$d" ] && cp -r "out/$d" "images/$d"
           done
           echo "image decks: $(ls images | wc -l), pngs: $(find images -name '*.png' | wc -l)"
+          # The same decks' .pptx as our writer produced them, next to the originals, so an
+          # independent reader can be pointed at both outside CI.
+          mkdir -p written
+          for d in $(ls images); do
+            [ -f "rt/$d.pptx" ] && cp "rt/$d.pptx" "written/$d-by-us.pptx"
+            [ -f "corpus/$d.pptx" ] && cp "corpus/$d.pptx" "written/$d-original.pptx"
+          done
+          echo "written files: $(ls written | wc -l)"
 
       - name: Summarize
         if: always()
@@ -223,3 +231,4 @@ jobs:
             summary.md
             logs
             images
+            written
