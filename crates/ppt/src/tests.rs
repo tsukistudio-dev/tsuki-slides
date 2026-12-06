@@ -401,7 +401,10 @@ fn many_character_runs_are_not_quadratic() {
     let bytes = crate::cfb::build(&[("Current User", &cu), ("PowerPoint Document", &doc), ("Pictures", &pics)]);
     let t = std::time::Instant::now();
     let p = crate::import(&bytes).unwrap();
-    assert!(t.elapsed() < std::time::Duration::from_secs(20), "{:?}", t.elapsed());
+    // 60 s, not 20: the guard is here to catch the quadratic path (75 s on a fast machine, far
+    // more on a slow one), and the FreeBSD VM takes 21 s on the linear path alone (measured
+    // 2026-12-06, nightly run 47602444807, which failed on the old 20 s limit).
+    assert!(t.elapsed() < std::time::Duration::from_secs(60), "{:?}", t.elapsed());
     let runs = &p.slides[0].shapes[0].text.as_ref().unwrap().paragraphs[0].runs;
     assert_eq!(runs.iter().filter(|r| r.kind == RunKind::Break).count(), N / 2);
 }
