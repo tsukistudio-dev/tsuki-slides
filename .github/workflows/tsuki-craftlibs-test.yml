@@ -1,0 +1,58 @@
+name: Tsuki craft-libs test
+
+# Runs the shared library's own tests. craft-libs is a fork of storytold/craft-libs and GitHub
+# has Actions disabled on it, so a dispatch there returns 422 and a push starts nothing: the
+# crates every deck is built from had a test suite nobody could run. This checks the library
+# out at exactly the revision Cargo.toml pins and runs those tests here instead.
+on:
+  push:
+    branches: [main]
+    paths:
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/tsuki-craftlibs-test.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  craft-libs:
+    runs-on: ubuntu-24.04
+    env:
+      CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: deckcraft
+      - uses: actions/checkout@v4
+        with:
+          repository: storytold/craft-fonts
+          ref: 37827adc41fd165f9a9234ac40f94dbad353aa69
+          path: craft-fonts
+      - name: Read the pinned craft-libs revision
+        id: pin
+        working-directory: deckcraft
+        run: |
+          set -euo pipefail
+          rev=$(grep -m1 -o 'tsukistudio-dev/craft-libs", rev = "[0-9a-f]*' Cargo.toml | grep -o '[0-9a-f]*$')
+          echo "rev=$rev" >> "$GITHUB_OUTPUT"
+          echo "pinned craft-libs revision: $rev"
+      - uses: actions/checkout@v4
+        with:
+          repository: tsukistudio-dev/craft-libs
+          ref: ${{ steps.pin.outputs.rev }}
+          path: craft-libs
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: craft-libs
+      - name: fmt
+        working-directory: craft-libs
+        run: cargo fmt -p craft-pptx -p craft-drawingml -- --check
+      - name: test craft-pptx
+        working-directory: craft-libs
+        run: cargo test -p craft-pptx
+      - name: test craft-drawingml
+        working-directory: craft-libs
+        run: cargo test -p craft-drawingml
