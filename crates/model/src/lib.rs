@@ -402,6 +402,13 @@ pub struct Diagram {
     pub style_xml: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub colors_xml: Option<String>,
+    /// The diagram's own background fill: PowerPoint's plot area behind the shapes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bg: Option<Fill>,
+    /// The file's own data part, written back unchanged while the outline still matches it: it holds
+    /// PowerPoint's presentation points and layout variables, which the outline doesn't carry.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub data_xml: Option<String>,
 }
 
 /// One line of the Text Pane: its text and outline level (0 = top level).
