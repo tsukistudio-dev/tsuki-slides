@@ -1715,6 +1715,7 @@ fn diagram_to(d: &deckcraft_model::Diagram) -> cd_dgm::Diagram {
         colors_xml: d.colors_xml.clone(),
         bg: d.bg.as_ref().map(fill_to),
         data_xml: d.data_xml.clone(),
+        drawing_xml: d.drawing_xml.clone(),
     }
 }
 
@@ -1741,6 +1742,7 @@ fn diagram_from(d: cd_dgm::Diagram) -> deckcraft_model::Diagram {
         colors_xml: d.colors_xml,
         bg: d.bg.map(fill_from),
         data_xml: d.data_xml,
+        drawing_xml: d.drawing_xml,
     }
 }
 

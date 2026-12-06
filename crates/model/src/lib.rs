@@ -409,6 +409,10 @@ pub struct Diagram {
     /// PowerPoint's presentation points and layout variables, which the outline doesn't carry.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub data_xml: Option<String>,
+    /// The file's own cached drawing, written back unchanged while it still describes the diagram:
+    /// it holds each shape's text rectangle and vertical anchor.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub drawing_xml: Option<String>,
 }
 
 /// One line of the Text Pane: its text and outline level (0 = top level).
