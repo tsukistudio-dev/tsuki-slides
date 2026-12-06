@@ -52,20 +52,20 @@ Result on those ten decks:
 | python-pptx opens our file | 10 of 10 |
 | same slide count, same shape count per slide, same text length | 10 of 10 |
 | same text extracted from LibreOffice's PDF | 10 of 10 (numfmt differs only in a live clock field: 11:21:40 vs 11:21:41) |
-| pixel-identical page render | 51 of 61 pages (49 of 61 before the diagram fix) |
+| pixel-identical page render | 54 of 61 pages (49 of 61 before the diagram fixes) |
 
-The 10 pages that still differ are the three diagram decks and some pages of numfmt and slide-section-test.
+The 7 pages that still differ are 2 pages of numfmt and 5 of slide-section-test, and in every one the only difference is the deck's own live clock field in the footer: the two PDFs were rendered a second apart, so it reads 13:01:42 in one and 13:01:43 in the other. That is the deck's content, not our writer.
 
-The diagram pages had two causes, both found and fixed on 2026-12-06 (craft-libs 0d6f9ce, tsuki-slides 18c95b6). The writer rebuilt a diagram's data part from its text outline, which drops PowerPoint's presentation points, the links between them, the per-point layout variables and the diagram background. And it numbered the cached drawing's relationship ahead of the data part, which made LibreOffice ignore the drawing and lay the diagram out itself. The data part is now written back unchanged while it still describes the diagram, and the drawing's relationship is numbered last. Differing pixels at 60 dpi against the original:
+The diagram pages had three causes, all found and fixed on 2026-12-06. The writer rebuilt a diagram's data part from its text outline, which drops PowerPoint's presentation points, the links between them, the per-point layout variables and the diagram background (craft-libs 0d6f9ce). It numbered the cached drawing's relationship ahead of the data part, which made LibreOffice ignore the drawing and lay the diagram out itself (same commit). And its rebuilt drawing left out each shape's text rectangle (`dsp:txXfrm`) and vertical anchor, so every centred label was top-aligned (craft-libs 72934a6, tsuki-slides a3e81fa). The data part and the cached drawing are now written back unchanged while they still describe the diagram, and the drawing's relationship is numbered last. Differing pixels at 60 dpi against the original:
 
-| deck | before | after |
-| --- | --- | --- |
-| Bar_List | 19107 | 145 |
-| Bullet_Timeline_one_Event | 11244 | 265 |
-| Horizontal_Organization_Chart | 28893 | 3494 |
+| deck | before | data part and numbering fixed | drawing kept as well |
+| --- | --- | --- | --- |
+| Bar_List | 19107 | 145 | 0 |
+| Bullet_Timeline_one_Event | 11244 | 265 | 0 |
+| Horizontal_Organization_Chart | 28893 | 3494 | 0 |
 
-Six of the ten decks are pixel-identical page for page. numfmt and slide-section-test differ by 1 to 9 pixels on some pages, the same as before this fix. What is left in the three diagram decks is T-11: our cached drawing writes no text rectangle (`dsp:txXfrm`) and drops the shape's `anchor="ctr"`, so every centred label is top-aligned instead. Every remaining differing pixel sits inside a shape's own box, and putting those two attributes back on our writer's own output, shape by shape, makes all three decks pixel-identical to the original. That is a proof of what the fix has to do, not a measurement of a fix that exists yet.
+All three diagram decks now render identically to the original, page for page. Recorded as T-10 and T-11 in BUG_TRACKER.
 
-One note for anyone re-measuring. The diagnosis first came from substituting parts between the original file and ours by hand, a spliced file. That predicted 145, 2005 and 41779 differing pixels. Those are diagnostics, not measurements of the product: the table above is the writer's own output from run 47636861365, and where the two disagree the writer's output is the one that counts.
+One note for anyone re-measuring. The diagnosis first came from substituting parts between the original file and ours by hand, a spliced file. That predicted 145, 2005 and 41779 differing pixels. Those are diagnostics, not measurements of the product: the numbers in the table are the writer's own output, from runs 47636861365 and 47640115534, and where the two disagree the writer's output is the one that counts.
 
 What this does and does not prove: two implementations that are not ours accept our .pptx and read the same slides, the same shapes and the same text out of it, so the package is structurally sound. It still does not prove PowerPoint opens it, and it says nothing about the drawing fidelity of what PowerPoint would show. Untested remains untested.
