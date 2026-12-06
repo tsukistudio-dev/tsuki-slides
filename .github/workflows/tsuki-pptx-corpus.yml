@@ -125,18 +125,17 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          set -uo pipefail
+          set -u
           mkdir -p images
           [ -f results.tsv ] || exit 0
-          # Written to files rather than piped into head: head closing the pipe early made the
-          # whole step exit 141 under pipefail, before the block below ran.
-          {
-            awk -F'\t' 'NR>1 {print $3"\t"$1}' results.tsv | sort -rn | head -5 | cut -f2
-            awk -F'\t' 'NR>1 && $2==0 {print $1}' results.tsv | head -5
-          } | sort -u > decks.txt
-          head -n "${KEEP_IMAGES:-10}" decks.txt > keep.txt
+          # No `head` anywhere in a pipeline: it closes the pipe early, the writer dies of
+          # SIGPIPE, and the runner's `bash -e` plus pipefail turns that into exit 141 before
+          # the rest of the step runs. awk limits instead.
+          awk -F'\t' 'NR>1 {print $3"\t"$1}' results.tsv | sort -rn | awk 'NR<=5 {print $2}' > longest.txt
+          awk -F'\t' 'NR>1 && $2==0 {print $1}' results.tsv | awk 'NR<=5' > first.txt
+          cat longest.txt first.txt | sort -u | awk -v n="${KEEP_IMAGES:-10}" 'NR<=n' > keep.txt
           while read -r d; do
-            [ -d "out/$d" ] && cp -r "out/$d" "images/$d"
+            if [ -d "out/$d" ]; then cp -r "out/$d" "images/$d"; fi
           done < keep.txt
           echo "image decks: $(ls images | wc -l), pngs: $(find images -name '*.png' | wc -l)"
           # The same decks' .pptx as our writer produced them, next to the originals, so an
@@ -163,7 +162,7 @@ jobs:
           lost=$(awk -F'\t' 'NR>1 && $4>0' results.tsv | wc -l)
           media=$(awk -F'\t' 'NR>1 && $5>0' results.tsv | wc -l)
           failed=$(awk -F'\t' 'NR>1 && $2!=0' results.tsv | wc -l)
-          slowest=$(awk -F'\t' 'NR>1 {print $7"\t"$1}' results.tsv | sort -rn | head -5)
+          slowest=$(awk -F'\t' 'NR>1 {print $7"\t"$1}' results.tsv | sort -rn | awk 'NR<=5')
           {
             echo "## PPTX corpus sweep"
             echo
@@ -205,11 +204,11 @@ jobs:
               echo
               echo "Heading (major) fonts, most common first:"
               echo '```'
-              awk -F'\t' 'NR>1 && $2!="" {print $2}' fonts.tsv | sort | uniq -c | sort -rn | head -10
+              awk -F'\t' 'NR>1 && $2!="" {print $2}' fonts.tsv | sort | uniq -c | sort -rn | awk 'NR<=10'
               echo '```'
               echo "Body (minor) fonts, most common first:"
               echo '```'
-              awk -F'\t' 'NR>1 && $3!="" {print $3}' fonts.tsv | sort | uniq -c | sort -rn | head -10
+              awk -F'\t' 'NR>1 && $3!="" {print $3}' fonts.tsv | sort | uniq -c | sort -rn | awk 'NR<=10'
               echo '```'
               echo "Decks with no theme font reported: $(awk -F'\t' 'NR>1 && $2==""' fonts.tsv | wc -l)"
             fi
