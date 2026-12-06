@@ -35,3 +35,25 @@ Same corpus, run 47563772957. Every deck was opened, saved as .pptx with our wri
 Result: 423 of 423 decks wrote without an error, opened again without an error, and came back with the same number of slides. Nothing was dropped on the second open and nothing was unreadable.
 
 What this does not show: that PowerPoint opens our .pptx. The file went out of our writer and back into our reader, so this proves the writer produces something we can read faithfully, not that PowerPoint accepts it. Opening our output in real PowerPoint is still untested.
+
+## Our writer's output read by two independent readers (measured)
+Run 47632139444. The sweep now keeps the .pptx our writer produced for ten of the corpus decks, next to the originals (`written/` in the run's artifact).
+
+Method, on a Linux box outside CI:
+- **LibreOffice** (`soffice --headless --convert-to pdf`) opened both files and rendered them, then the PDFs were compared page by page.
+- **python-pptx** opened both files and reported slide count, shape count per slide and text length.
+
+Result on those ten decks:
+
+| check | result |
+| --- | --- |
+| LibreOffice opens our file | 10 of 10 |
+| same page count | 10 of 10 |
+| python-pptx opens our file | 10 of 10 |
+| same slide count, same shape count per slide, same text length | 10 of 10 |
+| same text extracted from LibreOffice's PDF | 10 of 10 (numfmt differs only in a live clock field: 11:21:40 vs 11:21:41) |
+| pixel-identical page render | 49 of 61 pages |
+
+The 12 pages that differ are three chart/diagram decks (Bar_List, Horizontal_Organization_Chart, Bullet_Timeline_one_Event) and some pages of slide-section-test. Bar_List was looked at directly: the bars, their colours, the labels and the text are all identical, and what is missing in our file is the chart's grey plot-area background. Recorded as T-10 in BUG_TRACKER.
+
+What this does and does not prove: two implementations that are not ours accept our .pptx and read the same slides, the same shapes and the same text out of it, so the package is structurally sound. It still does not prove PowerPoint opens it, and it says nothing about the drawing fidelity of what PowerPoint would show. Untested remains untested.
