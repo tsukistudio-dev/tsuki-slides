@@ -376,6 +376,25 @@ Then wave"
     );
 }
 
+/// The `StyleTextPropAtom` for a text of `text_len` characters: one paragraph exception covering
+/// all of it, then the character exceptions, which are either one exception covering the whole
+/// text (`one_run`) or `text_len + 1` exceptions of one character each.
+fn style_sheet(text_len: usize, one_run: bool) -> Vec<u8> {
+    let total = text_len as u32 + 1;
+    let mut style = vec![];
+    style.extend_from_slice(&total.to_le_bytes());
+    style.extend_from_slice(&0u16.to_le_bytes());
+    style.extend_from_slice(&0u32.to_le_bytes()); // a paragraph exception with no fields
+    let mut left = total;
+    while left > 0 {
+        let n = if one_run { left } else { 1 };
+        style.extend_from_slice(&n.to_le_bytes());
+        style.extend_from_slice(&0u32.to_le_bytes()); // a character exception with no fields
+        left -= n;
+    }
+    style
+}
+
 /// Text with very many formatting runs is laid into runs in about linear time. Each lookup used to
 /// scan the run starts from the beginning, so the cost grew with runs²: in a debug build these 640k
 /// one-character runs (about 6 MB of file) took 75 s that way, and take about 2 s with binary search.
@@ -383,28 +402,41 @@ Then wave"
 fn many_character_runs_are_not_quadratic() {
     const N: usize = 640_000;
     let text: String = (0..N).map(|i| if i % 2 == 0 { 'a' } else { '\u{0B}' }).collect();
-    let mut style = vec![];
-    style.extend_from_slice(&(N as u32 + 1).to_le_bytes());
-    style.extend_from_slice(&0u16.to_le_bytes());
-    style.extend_from_slice(&0u32.to_le_bytes()); // a paragraph exception with no fields
-    for _ in 0..=N {
-        style.extend_from_slice(&1u32.to_le_bytes());
-        style.extend_from_slice(&0u32.to_le_bytes()); // a character exception with no fields
-    }
-    let shape = container(
-        rt::SP_CONTAINER,
-        0,
-        &[fsp(202, 2060, 0xA00), anchor(0, 0, 1000, 1000), text_box(1, &text, &[atom(rt::STYLE_TEXT_PROP, 0, &style)])],
-    );
-    let slide = container(rt::SLIDE, 0, &[slide_atom(1, MASTER_ID, 0x7), drawing(None, &[shape])]);
-    let (cu, doc, pics) = streams_of(0xE391_C05F, 1, slide, None);
-    let bytes = crate::cfb::build(&[("Current User", &cu), ("PowerPoint Document", &doc), ("Pictures", &pics)]);
+    let deck = |one_run: bool| -> Vec<u8> {
+        let style = style_sheet(N, one_run);
+        let shape = container(
+            rt::SP_CONTAINER,
+            0,
+            &[fsp(202, 2060, 0xA00), anchor(0, 0, 1000, 1000), text_box(1, &text, &[atom(rt::STYLE_TEXT_PROP, 0, &style)])],
+        );
+        let slide = container(rt::SLIDE, 0, &[slide_atom(1, MASTER_ID, 0x7), drawing(None, &[shape])]);
+        let (cu, doc, pics) = streams_of(0xE391_C05F, 1, slide, None);
+        crate::cfb::build(&[("Current User", &cu), ("PowerPoint Document", &doc), ("Pictures", &pics)])
+    };
+    // The same text as one run is the same layout work without the run bookkeeping, so timing both
+    // in this process asks whether the runs cost more than the text does, not how fast the machine
+    // is. An absolute limit set from one machine's number was wrong on the nightly FreeBSD VM twice:
+    // 21.1 s against a 20 s limit on 2026-12-06 (run 47602444807) and 84.5 s against 60 s on
+    // 2026-12-09 (run 48223350107), the same commit that had passed there twice before.
+    let one = deck(true);
     let t = std::time::Instant::now();
-    let p = crate::import(&bytes).unwrap();
-    // 60 s, not 20: the guard is here to catch the quadratic path (75 s on a fast machine, far
-    // more on a slow one), and the FreeBSD VM takes 21 s on the linear path alone (measured
-    // 2026-12-06, nightly run 47602444807, which failed on the old 20 s limit).
-    assert!(t.elapsed() < std::time::Duration::from_secs(60), "{:?}", t.elapsed());
+    crate::import(&one).unwrap();
+    let baseline = t.elapsed();
+    drop(one);
+    let many = deck(false);
+    let t = std::time::Instant::now();
+    let p = crate::import(&many).unwrap();
+    let full = t.elapsed();
+    // The quadratic path scanned the run starts from the beginning for every run, which cost about
+    // 35 times the one-run file (75 s against 2 s on a fast machine). The linear path stays within a
+    // small multiple of it, so the multiplier is the guard and the clock is not.
+    assert!(
+        full < baseline * 8 + std::time::Duration::from_secs(15),
+        "{} runs took {:?}; the same text as one run took {:?}",
+        N,
+        full,
+        baseline
+    );
     let runs = &p.slides[0].shapes[0].text.as_ref().unwrap().paragraphs[0].runs;
     assert_eq!(runs.iter().filter(|r| r.kind == RunKind::Break).count(), N / 2);
 }
