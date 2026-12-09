@@ -430,13 +430,7 @@ fn many_character_runs_are_not_quadratic() {
     // The quadratic path scanned the run starts from the beginning for every run, which cost about
     // 35 times the one-run file (75 s against 2 s on a fast machine). The linear path stays within a
     // small multiple of it, so the multiplier is the guard and the clock is not.
-    assert!(
-        full < baseline * 8 + std::time::Duration::from_secs(15),
-        "{} runs took {:?}; the same text as one run took {:?}",
-        N,
-        full,
-        baseline
-    );
+    assert!(full < baseline * 8 + std::time::Duration::from_secs(15), "{} runs took {:?}; the same text as one run took {:?}", N, full, baseline);
     let runs = &p.slides[0].shapes[0].text.as_ref().unwrap().paragraphs[0].runs;
     assert_eq!(runs.iter().filter(|r| r.kind == RunKind::Break).count(), N / 2);
 }
