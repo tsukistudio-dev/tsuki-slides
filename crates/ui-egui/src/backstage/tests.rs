@@ -550,7 +550,19 @@ fn a_file_that_cant_be_opened_says_why() {
     assert!(h.state().session.documents().is_empty());
     // The page stays, with the reason in the window's notice over it.
     assert!(h.query_by_role_and_label(Role::Group, "File view").is_some(), "the File view stays");
-    assert!(h.query_all_by_label_contains(&reason).any(|node| !in_navigation(&node)), "the read failure is visible over the page");
+    // The notice is posted from the frame that takes the failure and fades in over the next ones, so
+    // wait for it instead of reading the tree three frames later: the nightly FreeBSD VM failed this
+    // once on 2026-12-13 (49064894064) and passed the same commit on a re-run of the same job.
+    let mut shown = false;
+    for _ in 0..200 {
+        h.run_steps(1);
+        if h.query_all_by_label_contains(&reason).any(|node| !in_navigation(&node)) {
+            shown = true;
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(shown, "the read failure is visible over the page");
 }
 
 #[test]
